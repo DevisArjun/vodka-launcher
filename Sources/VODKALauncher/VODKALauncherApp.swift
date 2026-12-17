@@ -7,6 +7,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
+        DispatchQueue.main.async {
+            for window in NSApp.windows {
+                window.titlebarAppearsTransparent = true
+                window.backgroundColor = NSColor(red: 0.043, green: 0.043, blue: 0.051, alpha: 1.0)
+                window.isMovableByWindowBackground = true
+            }
+        }
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -26,11 +33,12 @@ struct VODKALauncherApp: App {
     var body: some Scene {
         WindowGroup("VODKA Launcher") {
             ContentView(vm: viewModel)
-                .frame(minWidth: 940, minHeight: 620)
+                .frame(minWidth: 1060, minHeight: 680)
                 .onAppear {
                     appDelegate.viewModel = viewModel
                 }
         }
-        .defaultSize(width: 1140, height: 780)
+        .windowStyle(.hiddenTitleBar)
+        .defaultSize(width: 1260, height: 820)
     }
 }
