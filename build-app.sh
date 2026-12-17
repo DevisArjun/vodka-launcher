@@ -60,39 +60,48 @@ NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
 let rect = NSRect(x: 44, y: 44, width: size - 88, height: size - 88)
 let bgPath = NSBezierPath(roundedRect: rect, xRadius: 210, yRadius: 210)
 let bgGrad = NSGradient(colors: [
-    NSColor(calibratedRed: 0.06, green: 0.09, blue: 0.16, alpha: 1.0),
-    NSColor(calibratedRed: 0.10, green: 0.15, blue: 0.28, alpha: 1.0),
-    NSColor(calibratedRed: 0.04, green: 0.06, blue: 0.11, alpha: 1.0)
+    NSColor(red: 1.00, green: 0.75, blue: 0.12, alpha: 1.0),
+    NSColor(red: 0.988, green: 0.65, blue: 0.06, alpha: 1.0),
+    NSColor(red: 0.92, green: 0.48, blue: 0.00, alpha: 1.0)
 ])!
-bgGrad.draw(in: bgPath, angle: -55)
+bgGrad.draw(in: bgPath, angle: -65)
 
-NSColor(calibratedRed: 0.35, green: 0.72, blue: 1.0, alpha: 0.32).setStroke()
-bgPath.lineWidth = 10
+// Crisp dark inner border framing the gold Rockstar-style tile
+NSColor(red: 0.06, green: 0.06, blue: 0.07, alpha: 0.85).setStroke()
+bgPath.lineWidth = 18
 bgPath.stroke()
 
-// Subtle inner glow ring
-let ringRect = rect.insetBy(dx: 92, dy: 92)
-let ringPath = NSBezierPath(ovalIn: ringRect)
-NSColor(calibratedRed: 0.20, green: 0.65, blue: 1.0, alpha: 0.14).setStroke()
-ringPath.lineWidth = 18
-ringPath.stroke()
-
-// Bold stylized V emblem
+// Bold black V emblem
 let vPath = NSBezierPath()
-vPath.move(to: NSPoint(x: 270, y: 735))
-vPath.line(to: NSPoint(x: 410, y: 735))
-vPath.line(to: NSPoint(x: 512, y: 445))
-vPath.line(to: NSPoint(x: 614, y: 735))
-vPath.line(to: NSPoint(x: 754, y: 735))
-vPath.line(to: NSPoint(x: 566, y: 275))
-vPath.line(to: NSPoint(x: 458, y: 275))
+vPath.move(to: NSPoint(x: 205, y: 748))
+vPath.line(to: NSPoint(x: 356, y: 748))
+vPath.line(to: NSPoint(x: 468, y: 416))
+vPath.line(to: NSPoint(x: 580, y: 748))
+vPath.line(to: NSPoint(x: 731, y: 748))
+vPath.line(to: NSPoint(x: 526, y: 266))
+vPath.line(to: NSPoint(x: 410, y: 266))
 vPath.close()
 
-let vGrad = NSGradient(colors: [
-    NSColor(calibratedRed: 0.42, green: 0.90, blue: 1.0, alpha: 1.0),
-    NSColor(calibratedRed: 0.20, green: 0.56, blue: 1.0, alpha: 1.0)
-])!
-vGrad.draw(in: vPath, angle: -90)
+NSColor(red: 0.05, green: 0.05, blue: 0.06, alpha: 1.0).setFill()
+vPath.fill()
+
+// Accent 5-point star beside the V base
+let starCenter = NSPoint(x: 735, y: 344)
+let outerR: CGFloat = 104
+let innerR: CGFloat = 42
+let starPath = NSBezierPath()
+for i in 0..<10 {
+    let angle = CGFloat(i) * (.pi / 5.0) - (.pi / 2.0) + (.pi)
+    let r = (i % 2 == 0) ? outerR : innerR
+    let pt = NSPoint(x: starCenter.x + cos(angle) * r, y: starCenter.y - sin(angle) * r)
+    if i == 0 {
+        starPath.move(to: pt)
+    } else {
+        starPath.line(to: pt)
+    }
+}
+starPath.close()
+starPath.fill()
 
 NSGraphicsContext.restoreGraphicsState()
 
@@ -129,9 +138,9 @@ cat > "$CONTENTS/Info.plist" <<'PLIST'
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>CFBundleShortVersionString</key>
-  <string>1.0.0</string>
+  <string>1.1.0</string>
   <key>CFBundleVersion</key>
-  <string>1</string>
+  <string>2</string>
   <key>LSMinimumSystemVersion</key>
   <string>14.0</string>
   <key>NSHighResolutionCapable</key>
