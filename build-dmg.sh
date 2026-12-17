@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd -P)"
 cd "$ROOT"
 
-VERSION="${1:-1.0.0}"
+VERSION="${1:-1.1.0}"
 APP_NAME="VODKA Launcher"
 APP_DIR="$ROOT/build/${APP_NAME}.app"
 DMG_NAME="VODKA-Launcher-${VERSION}-arm64.dmg"
