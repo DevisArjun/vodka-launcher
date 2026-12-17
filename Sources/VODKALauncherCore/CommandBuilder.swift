@@ -111,6 +111,22 @@ public enum CommandBuilder {
             env["LARP_MACOS_INLINE_FG"] = config.inlineFrameGen ? "1" : "0"
             env["LARP_VSYNC"] = config.vsyncEnabled ? "1" : "0"
 
+            if repo.supportsRT {
+                args += ["--rt", config.rayTracing.rawValue]
+                if config.rayTracing == .off {
+                    env["D3DM_SUPPORT_DXR"] = "0"
+                } else if config.rayTracing == .hardware {
+                    env["D3DM_SUPPORT_DXR"] = "1"
+                }
+            }
+            if repo.supportsMipBias {
+                env["LARP_MIP_BIAS"] = config.mipBias.rawValue
+            }
+            if repo.supportsMVFGStrict {
+                let wantFallback = config.mvfgFallback && (effectiveFG == .x3 || effectiveFG == .x4)
+                env["LARP_MVFG_FALLBACK"] = wantFallback ? "1" : "0"
+            }
+
             // FSR 4 Native Hook (vodka-macos-expanded)
             if repo.supportsFSR4 {
                 args += ["--fsr4", config.fsr4.rawValue]

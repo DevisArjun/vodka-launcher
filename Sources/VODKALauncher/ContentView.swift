@@ -785,6 +785,7 @@ struct ContentView: View {
         case .switchFSR4ToFullRG: "Switch FSR 4 to Full RG"
         case .setFrameGen2x: "Switch Frame Gen to 2×"
         case .optimizeFor40b3FPS: "Apply Best FPS Settings (Series S · 30→60)"
+        case .setRayTracingAuto: "Set Ray Tracing to Auto"
         }
     }
 
@@ -929,6 +930,28 @@ struct ContentView: View {
                             .labelsHidden()
                             .disabled(vm.config.frameGen == .off)
                         }
+                        if vm.repoInspection.supportsRT {
+                            GridRow {
+                                Text("Ray Tracing").font(.caption).foregroundStyle(.secondary)
+                                Picker("", selection: $vm.config.rayTracing) {
+                                    ForEach(RayTracingMode.allCases) { item in
+                                        Text(item.label).tag(item)
+                                    }
+                                }
+                                .labelsHidden()
+                            }
+                        }
+                        if vm.repoInspection.supportsMipBias {
+                            GridRow {
+                                Text("Mip Bias").font(.caption).foregroundStyle(.secondary)
+                                Picker("", selection: $vm.config.mipBias) {
+                                    ForEach(MipBiasMode.allCases) { item in
+                                        Text(item.label).tag(item)
+                                    }
+                                }
+                                .labelsHidden()
+                            }
+                        }
                     }
 
                     HStack(spacing: 18) {
@@ -936,6 +959,11 @@ struct ContentView: View {
                             .font(.caption)
                         Toggle("VSync Pacing", isOn: $vm.config.vsyncEnabled)
                             .font(.caption)
+                        if vm.repoInspection.supportsMVFGStrict && (vm.config.frameGen == .x3 || vm.config.frameGen == .x4) {
+                            Toggle("MVFG Error Fallback", isOn: $vm.config.mvfgFallback)
+                                .font(.caption)
+                                .help("Allow falling back to interpolated MVFG on 3x/4x errors. Keep off for strict artifact-free 2x MetalFX FG.")
+                        }
                     }
                 }
             }

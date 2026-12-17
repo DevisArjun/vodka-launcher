@@ -24,6 +24,7 @@ public enum Inspector {
     public static func discoverRepos(homeDirectory: String = NSHomeDirectory()) -> [RepoInspection] {
         let fm = FileManager.default
         let candidates = [
+            "\(homeDirectory)/.gemini/antigravity/scratch/vodka-macos",
             "\(homeDirectory)/vodka-macos-expanded",
             "\(homeDirectory)/vodka-macos",
         ]
@@ -94,6 +95,11 @@ public enum Inspector {
         let supportsFSR4 = fm.fileExists(atPath: fsr4Py) || setupText.contains("--fsr4")
         let supportsFrameGen = setupText.contains("--frame-gen")
         let supportsNoQuickStart = setupText.contains("--no-quick-start")
+        let supportsRT = setupText.contains("--rt")
+        let vodkaShText = (try? String(contentsOfFile: "\(path)/tools/macos/vodka.sh", encoding: .utf8)) ?? ""
+        let supportsMipBias = vodkaShText.contains("LARP_MIP_BIAS")
+        let supportsMVFGStrict = vodkaShText.contains("LARP_MVFG_FALLBACK")
+            || fileContainsASCII(path: "\(path)/crates/larp-gpu/src/dlssfg.rs", needle: "LARP_MVFG_FALLBACK")
 
         let kind: RepoKind
         if !exists || !hasStartScript {
@@ -116,6 +122,9 @@ public enum Inspector {
             supportsFSR4: supportsFSR4,
             supportsFrameGen: supportsFrameGen,
             supportsNoQuickStart: supportsNoQuickStart,
+            supportsRT: supportsRT,
+            supportsMipBias: supportsMipBias,
+            supportsMVFGStrict: supportsMVFGStrict,
             branch: branch,
             commit: commit
         )
@@ -493,7 +502,8 @@ public enum Inspector {
         gptk: GPTKInspection,
         fsr4: FSR4Inspection,
         config: LauncherConfig,
-        prefixes: [WinePrefixInfo]
+        prefixes: [WinePrefixInfo],
+        hostMemoryGiB: Int = Int((ProcessInfo.processInfo.physicalMemory + (1 << 29)) >> 30)
     ) -> [CompatibilityDiagnostic] {
         var diagnostics: [CompatibilityDiagnostic] = []
 
@@ -650,6 +660,26 @@ public enum Inspector {
                 title: "Rosetta + D3DMetal 4.0b3 performance tip",
                 detail: "Series X + 60 FPS cap + neural FSR 4 on Rosetta/4.0b3 averages ~20 base FPS. For smoother 40–60 FPS with 2× MetalFX Frame Gen, use Series S, 30 FPS cap, and native MetalFX (FSR 4 Off).",
                 suggestedAction: .optimizeFor40b3FPS
+            ))
+        }
+
+        if hostMemoryGiB > 0 && hostMemoryGiB <= 18 && repo.supportsRT && config.rayTracing == .hardware {
+            diagnostics.append(CompatibilityDiagnostic(
+                id: "rt-hardware-on-16gb",
+                severity: .warning,
+                title: "Hardware RT forced on \(hostMemoryGiB) GB unified memory",
+                detail: "Forcing Hardware RT (--rt hardware) disables vodka-macos's 16 GB RAM budget protection and can trigger texture blur/stutter or memory pressure. Switch Ray Tracing to Auto or Off for 16 GB M-series Macs.",
+                suggestedAction: .setRayTracingAuto
+            ))
+        }
+
+        if (config.frameGen == .x3 || config.frameGen == .x4) && repo.supportsMVFGStrict && !config.mvfgFallback {
+            diagnostics.append(CompatibilityDiagnostic(
+                id: "mvfg-strict-fallback-off",
+                severity: .info,
+                title: "Strict 2× MetalFX Frame Gen active (MVFG fallback disabled)",
+                detail: "With 3×/4× selected, MVFG stays off unless you enable MVFG Error Fallback (LARP_MVFG_FALLBACK=1) or run an adapter supporting native multi-frame generation, preventing blurry fallback artifacts.",
+                suggestedAction: nil
             ))
         }
 

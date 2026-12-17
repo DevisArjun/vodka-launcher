@@ -95,10 +95,24 @@ public final class LauncherViewModel: ObservableObject {
             winePath: wineChoice,
             gptkPath: gptkChoice
         )
+        let ramGiB = Int((ProcessInfo.processInfo.physicalMemory + (1 << 29)) >> 30)
+        if ramGiB <= 18 {
+            cfg.subrenderWorkers = 3
+            cfg.dstorageWorkers = 3
+        } else if ramGiB <= 28 {
+            cfg.subrenderWorkers = 4
+            cfg.dstorageWorkers = 4
+        } else {
+            cfg.subrenderWorkers = 5
+            cfg.dstorageWorkers = 6
+        }
+        cfg.rayTracing = .auto
+        cfg.mipBias = .auto
+        cfg.mvfgFallback = false
         if preferredRepo?.kind == .expanded {
             cfg.console = .seriesX
             cfg.enableWorkerTuning = true
-            cfg.skipBuild = preferredRepo?.releaseBinaryPath != nil
+            cfg.skipBuild = preferredRepo?.preferredBuiltBinaryPath != nil
         } else {
             cfg.skipBuild = preferredRepo?.macdevBinaryPath != nil
         }
@@ -349,7 +363,13 @@ public final class LauncherViewModel: ObservableObject {
             config.metalMode = .metal3
             config.inlineFrameGen = true
             config.vsyncEnabled = true
+            config.rayTracing = .auto
+            config.mipBias = .auto
+            config.mvfgFallback = false
             statusBanner = "Applied optimal Rosetta + 4.0b3 FPS settings (Series S · 30→60 FG)."
+        case .setRayTracingAuto:
+            config.rayTracing = .auto
+            statusBanner = "Set Ray Tracing to Auto (Off on ≤18 GB Macs, Hardware on 24+ GB)."
         }
         refreshAll()
     }
@@ -378,10 +398,21 @@ public final class LauncherViewModel: ObservableObject {
         config.vsyncEnabled = true
 
         if repoInspection.kind == .expanded {
-            config.console = .seriesX
+            config.console = systemChecks.physicalMemoryGiB <= 18 ? .seriesS : .seriesX
             config.enableWorkerTuning = true
-            config.subrenderWorkers = 5
-            config.dstorageWorkers = 8
+            if systemChecks.physicalMemoryGiB <= 18 {
+                config.subrenderWorkers = 3
+                config.dstorageWorkers = 3
+            } else if systemChecks.physicalMemoryGiB <= 28 {
+                config.subrenderWorkers = 4
+                config.dstorageWorkers = 4
+            } else {
+                config.subrenderWorkers = 5
+                config.dstorageWorkers = 6
+            }
+            config.rayTracing = .auto
+            config.mipBias = .auto
+            config.mvfgFallback = false
             if let ver = gptkInspection.version, ver >= D3DMetalVersion(major: 4, minor: 0, beta: 4) {
                 config.metalMode = .metal4
                 config.fsr4 = fsr4Inspection.hasBuildScript ? .fullRG : .off
@@ -394,6 +425,9 @@ public final class LauncherViewModel: ObservableObject {
         } else {
             config.console = .seriesS
             config.metalMode = .metal3
+            config.rayTracing = .auto
+            config.mipBias = .auto
+            config.mvfgFallback = false
         }
         refreshAll()
         statusBanner = "Applied recommended preset for your detected runtime."
@@ -412,15 +446,22 @@ public final class LauncherViewModel: ObservableObject {
         config.vsyncEnabled = true
         config.perfOverlay = true
         config.startMode = .quickStart
+        config.rayTracing = .off
+        config.mipBias = .auto
+        config.mvfgFallback = false
+        if systemChecks.physicalMemoryGiB <= 18 {
+            config.subrenderWorkers = 3
+            config.dstorageWorkers = 3
+        }
         if let ver = gptkInspection.version, ver < D3DMetalVersion(major: 4, minor: 0, beta: 4) {
             config.metalMode = .metal3
         }
         refreshAll()
-        statusBanner = "Applied Smooth 60 preset (Series S · 30→60 MetalFX FG)."
+        statusBanner = "Applied Smooth 60 preset (Series S · RT Off · 30→60 MetalFX FG)."
     }
 
     public func applyFSR4BalancedPreset() {
-        config.console = repoInspection.kind == .expanded ? .seriesX : .seriesS
+        config.console = (repoInspection.kind == .expanded && systemChecks.physicalMemoryGiB > 18) ? .seriesX : .seriesS
         config.output = .p1080
         config.renderMode = .quality
         config.upscaler = .metalfx
@@ -430,11 +471,14 @@ public final class LauncherViewModel: ObservableObject {
         config.inlineFrameGen = true
         config.vsyncEnabled = true
         config.perfOverlay = true
+        config.rayTracing = .auto
+        config.mipBias = .auto
+        config.mvfgFallback = false
         if repoInspection.supportsFSR4 && fsr4Inspection.hasBuildScript {
             config.fsr4 = .fullRG
         }
         refreshAll()
-        statusBanner = "Applied FSR 4 Balanced preset (MetalFX bridge + Full RG)."
+        statusBanner = "Applied FSR 4 Balanced preset (MetalFX bridge + Full RG + Auto Mip Bias)."
     }
 
     public func browseRepo() {

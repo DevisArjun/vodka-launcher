@@ -208,6 +208,36 @@ public enum MetalBackendMode: String, CaseIterable, Codable, Identifiable, Senda
     }
 }
 
+public enum RayTracingMode: String, CaseIterable, Codable, Identifiable, Sendable {
+    case auto = "auto"
+    case hardware = "hardware"
+    case off = "off"
+
+    public var id: String { rawValue }
+    public var label: String {
+        switch self {
+        case .auto: "Auto (≤18 GB Off · 24+ GB HW)"
+        case .hardware: "Hardware RT (DXR)"
+        case .off: "Off (Best 16 GB Stability & FPS)"
+        }
+    }
+}
+
+public enum MipBiasMode: String, CaseIterable, Codable, Identifiable, Sendable {
+    case auto = "auto"
+    case autoSoft = "auto-soft"
+    case off = "off"
+
+    public var id: String { rawValue }
+    public var label: String {
+        switch self {
+        case .auto: "Auto (Sharper Upscaled Textures)"
+        case .autoSoft: "Auto Soft (-0.30 Max Bias)"
+        case .off: "Off (Default Game Mips)"
+        }
+    }
+}
+
 public enum LaunchAction: String, CaseIterable, Identifiable, Sendable {
     case launch
     case check
@@ -264,6 +294,9 @@ public struct LauncherConfig: Codable, Equatable, Sendable {
     public var enableWorkerTuning: Bool
     public var subrenderWorkers: Int
     public var dstorageWorkers: Int
+    public var rayTracing: RayTracingMode
+    public var mipBias: MipBiasMode
+    public var mvfgFallback: Bool
     public var customEnv: String
 
     public init(
@@ -295,6 +328,9 @@ public struct LauncherConfig: Codable, Equatable, Sendable {
         enableWorkerTuning: Bool = true,
         subrenderWorkers: Int = 5,
         dstorageWorkers: Int = 8,
+        rayTracing: RayTracingMode = .auto,
+        mipBias: MipBiasMode = .auto,
+        mvfgFallback: Bool = false,
         customEnv: String = ""
     ) {
         self.repoPath = repoPath
@@ -325,7 +361,47 @@ public struct LauncherConfig: Codable, Equatable, Sendable {
         self.enableWorkerTuning = enableWorkerTuning
         self.subrenderWorkers = subrenderWorkers
         self.dstorageWorkers = dstorageWorkers
+        self.rayTracing = rayTracing
+        self.mipBias = mipBias
+        self.mvfgFallback = mvfgFallback
         self.customEnv = customEnv
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = LauncherConfig()
+        repoPath = try c.decodeIfPresent(String.self, forKey: .repoPath) ?? d.repoPath
+        gamePath = try c.decodeIfPresent(String.self, forKey: .gamePath) ?? d.gamePath
+        winePath = try c.decodeIfPresent(String.self, forKey: .winePath) ?? d.winePath
+        gptkPath = try c.decodeIfPresent(String.self, forKey: .gptkPath) ?? d.gptkPath
+        console = try c.decodeIfPresent(ConsoleProfile.self, forKey: .console) ?? d.console
+        output = try c.decodeIfPresent(OutputResolution.self, forKey: .output) ?? d.output
+        renderMode = try c.decodeIfPresent(RenderMode.self, forKey: .renderMode) ?? d.renderMode
+        upscaler = try c.decodeIfPresent(UpscalerBackend.self, forKey: .upscaler) ?? d.upscaler
+        sharpening = try c.decodeIfPresent(Double.self, forKey: .sharpening) ?? d.sharpening
+        sharpener = try c.decodeIfPresent(UpscalerSharpener.self, forKey: .sharpener) ?? d.sharpener
+        fps = try c.decodeIfPresent(FPSLimit.self, forKey: .fps) ?? d.fps
+        displayMode = try c.decodeIfPresent(DisplayMode.self, forKey: .displayMode) ?? d.displayMode
+        startMode = try c.decodeIfPresent(StartMode.self, forKey: .startMode) ?? d.startMode
+        metalMode = try c.decodeIfPresent(MetalBackendMode.self, forKey: .metalMode) ?? d.metalMode
+        perfOverlay = try c.decodeIfPresent(Bool.self, forKey: .perfOverlay) ?? d.perfOverlay
+        skipBuild = try c.decodeIfPresent(Bool.self, forKey: .skipBuild) ?? d.skipBuild
+        frameGen = try c.decodeIfPresent(FrameGenMode.self, forKey: .frameGen) ?? d.frameGen
+        frameGenerator = try c.decodeIfPresent(FrameGeneratorBackend.self, forKey: .frameGenerator) ?? d.frameGenerator
+        inlineFrameGen = try c.decodeIfPresent(Bool.self, forKey: .inlineFrameGen) ?? d.inlineFrameGen
+        vsyncEnabled = try c.decodeIfPresent(Bool.self, forKey: .vsyncEnabled) ?? d.vsyncEnabled
+        fsr4 = try c.decodeIfPresent(FSR4Mode.self, forKey: .fsr4) ?? d.fsr4
+        fsr4SrcPath = try c.decodeIfPresent(String.self, forKey: .fsr4SrcPath) ?? d.fsr4SrcPath
+        fsr4RCAS = try c.decodeIfPresent(Bool.self, forKey: .fsr4RCAS) ?? d.fsr4RCAS
+        fsr4Model = try c.decodeIfPresent(String.self, forKey: .fsr4Model) ?? d.fsr4Model
+        enableHDR = try c.decodeIfPresent(Bool.self, forKey: .enableHDR) ?? d.enableHDR
+        enableWorkerTuning = try c.decodeIfPresent(Bool.self, forKey: .enableWorkerTuning) ?? d.enableWorkerTuning
+        subrenderWorkers = try c.decodeIfPresent(Int.self, forKey: .subrenderWorkers) ?? d.subrenderWorkers
+        dstorageWorkers = try c.decodeIfPresent(Int.self, forKey: .dstorageWorkers) ?? d.dstorageWorkers
+        rayTracing = try c.decodeIfPresent(RayTracingMode.self, forKey: .rayTracing) ?? d.rayTracing
+        mipBias = try c.decodeIfPresent(MipBiasMode.self, forKey: .mipBias) ?? d.mipBias
+        mvfgFallback = try c.decodeIfPresent(Bool.self, forKey: .mvfgFallback) ?? d.mvfgFallback
+        customEnv = try c.decodeIfPresent(String.self, forKey: .customEnv) ?? d.customEnv
     }
 }
 
@@ -357,8 +433,43 @@ public struct RepoInspection: Equatable, Sendable {
     public var supportsFSR4: Bool
     public var supportsFrameGen: Bool
     public var supportsNoQuickStart: Bool
+    public var supportsRT: Bool
+    public var supportsMipBias: Bool
+    public var supportsMVFGStrict: Bool
     public var branch: String?
     public var commit: String?
+
+    public init(
+        path: String,
+        exists: Bool,
+        hasStartScript: Bool,
+        kind: RepoKind,
+        releaseBinaryPath: String?,
+        macdevBinaryPath: String?,
+        supportsFSR4: Bool,
+        supportsFrameGen: Bool,
+        supportsNoQuickStart: Bool,
+        supportsRT: Bool = false,
+        supportsMipBias: Bool = false,
+        supportsMVFGStrict: Bool = false,
+        branch: String?,
+        commit: String?
+    ) {
+        self.path = path
+        self.exists = exists
+        self.hasStartScript = hasStartScript
+        self.kind = kind
+        self.releaseBinaryPath = releaseBinaryPath
+        self.macdevBinaryPath = macdevBinaryPath
+        self.supportsFSR4 = supportsFSR4
+        self.supportsFrameGen = supportsFrameGen
+        self.supportsNoQuickStart = supportsNoQuickStart
+        self.supportsRT = supportsRT
+        self.supportsMipBias = supportsMipBias
+        self.supportsMVFGStrict = supportsMVFGStrict
+        self.branch = branch
+        self.commit = commit
+    }
 
     public var hasAnyBuiltBinary: Bool {
         releaseBinaryPath != nil || macdevBinaryPath != nil
@@ -465,6 +576,7 @@ public struct CompatibilityDiagnostic: Identifiable, Equatable, Sendable {
         case switchFSR4ToFullRG
         case setFrameGen2x
         case optimizeFor40b3FPS
+        case setRayTracingAuto
     }
 }
 
@@ -485,6 +597,27 @@ public struct SystemChecks: Equatable, Sendable {
     public var hasCompilerDLL: Bool
     public var compilerPath: String
     public var cacheHome: String
+    public var physicalMemoryGiB: Int
+
+    public init(
+        hasXcodeCLT: Bool,
+        hasRosetta: Bool,
+        missingHomebrewPackages: [String],
+        hasRustup: Bool,
+        hasCompilerDLL: Bool,
+        compilerPath: String,
+        cacheHome: String,
+        physicalMemoryGiB: Int = Int((ProcessInfo.processInfo.physicalMemory + (1 << 29)) >> 30)
+    ) {
+        self.hasXcodeCLT = hasXcodeCLT
+        self.hasRosetta = hasRosetta
+        self.missingHomebrewPackages = missingHomebrewPackages
+        self.hasRustup = hasRustup
+        self.hasCompilerDLL = hasCompilerDLL
+        self.compilerPath = compilerPath
+        self.cacheHome = cacheHome
+        self.physicalMemoryGiB = physicalMemoryGiB
+    }
 }
 
 public struct LaunchCommandSpec: Equatable, Sendable {

@@ -37,4 +37,12 @@ Or download the latest `.dmg` directly from [Releases](https://github.com/DevisA
 
 ## Contributing
 
+## What's New in v1.2.0
+
+- **Supports the clean [`DevisArjun/vodka-macos`](https://github.com/DevisArjun/vodka-macos) `v0.7.7` merged port** (auto-discovered alongside `~/vodka-macos` and `~/vodka-macos-expanded`).
+- **Ray Tracing control (`--rt auto|hardware|off`)**: `Auto` turns RT off (`D3DM_SUPPORT_DXR=0`) on `<= 18 GiB` Apple Silicon Macs to prevent unified-memory texture blur and stuttering, while keeping hardware RT available on `24+ GiB` Macs.
+- **Texture Mip LOD Bias (`LARP_MIP_BIAS=auto|auto-soft|off`)**: Sharpens textures while MetalFX / FSR / XeSS upscaling is active.
+- **Strict 2x MetalFX Frame Gen**: Disables MVFG error fallback (`LARP_MVFG_FALLBACK=0`) by default to prevent multi-frame interpolation artifacts.
+- **RAM-aware presets & 16 GB warning**: Automatically sizes worker threads for `<= 18 GiB`, `19..28 GiB`, and `29+ GiB` Macs, and flags forced Hardware RT on 16 GB machines.
+
 See [CONTRIBUTING.md](CONTRIBUTING.md) for local setup, architecture overview, and pull request guidelines. See [CHANGELOG.md](CHANGELOG.md) for version history.
