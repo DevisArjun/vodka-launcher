@@ -16,7 +16,7 @@ struct ConsoleTextView: NSViewRepresentable {
         scrollView.autohidesScrollers = true
         scrollView.borderType = .noBorder
         scrollView.drawsBackground = true
-        scrollView.backgroundColor = NSColor(calibratedRed: 0.08, green: 0.09, blue: 0.11, alpha: 1.0)
+        scrollView.backgroundColor = NSColor(red: 0.027, green: 0.027, blue: 0.035, alpha: 1.0)
 
         let textView = NSTextView()
         textView.isEditable = false
@@ -25,10 +25,10 @@ struct ConsoleTextView: NSViewRepresentable {
         textView.usesFindBar = true
         textView.allowsUndo = false
         textView.drawsBackground = true
-        textView.backgroundColor = NSColor(calibratedRed: 0.08, green: 0.09, blue: 0.11, alpha: 1.0)
-        textView.textColor = NSColor(calibratedRed: 0.88, green: 0.90, blue: 0.94, alpha: 1.0)
+        textView.backgroundColor = NSColor(red: 0.027, green: 0.027, blue: 0.035, alpha: 1.0)
+        textView.textColor = NSColor(red: 0.90, green: 0.90, blue: 0.92, alpha: 1.0)
         textView.font = NSFont.monospacedSystemFont(ofSize: 11.5, weight: .regular)
-        textView.textContainerInset = NSSize(width: 10, height: 10)
+        textView.textContainerInset = NSSize(width: 12, height: 12)
         textView.isVerticallyResizable = true
         textView.isHorizontallyResizable = false
         textView.autoresizingMask = [.width]
