@@ -4,6 +4,7 @@ Native macOS SwiftUI launcher for [vodka-macos](https://github.com/mathiash98/vo
 
 ## Features
 
+- **Rockstar-inspired desktop UI**: Obsidian & amber-gold library rail, procedural Vice-City hero stage, live telemetry tiles, and collapsible dark terminal drawer.
 - **Auto-discovery & validation**: Detects local `vodka-macos` / `vodka-macos-expanded` checkouts, `game_scarlett_master.exe` (`1.0.2.1`) and companion DLLs, CrossOver / CrossOver Preview installations, and GPTK (`4.0b3+` `redist/lib`).
 - **Compatibility diagnostics**: Flags CrossOver Preview builds missing ARM64 D3DMetal (`CrossArch`), standard-repo `bin/wineloader` mismatches, stale ARM64 `wineprefix-test` prefixes, and Metal 4 / `4.0b3` warnings with one-click fixes.
 - **GPTK DMG extractor**: Guided extraction of `redist/lib` from Apple Game Porting Toolkit `.dmg` images (including nested Evaluation Environment DMGs) into `~/.cache/vodka-macos/gptk/`.
@@ -26,10 +27,14 @@ SDKROOT="$(xcrun --sdk macosx --show-sdk-path)" swift test --disable-sandbox
 open "build/VODKA Launcher.app"
 ```
 
-To package a distributable `.dmg` installer (`build/VODKA-Launcher-1.0.0-arm64.dmg`):
+To package a distributable `.dmg` installer (`build/VODKA-Launcher-1.1.0-arm64.dmg`):
 
 ```zsh
 ./build-dmg.sh
 ```
 
 Or download the latest `.dmg` directly from [Releases](https://github.com/DevisArjun/vodka-launcher/releases).
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for local setup, architecture overview, and pull request guidelines. See [CHANGELOG.md](CHANGELOG.md) for version history.
