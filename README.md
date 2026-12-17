@@ -25,3 +25,11 @@ SDKROOT="$(xcrun --sdk macosx --show-sdk-path)" swift test --disable-sandbox
 ./build-app.sh
 open "build/VODKA Launcher.app"
 ```
+
+To package a distributable `.dmg` installer (`build/VODKA-Launcher-1.0.0-arm64.dmg`):
+
+```zsh
+./build-dmg.sh
+```
+
+Or download the latest `.dmg` directly from [Releases](https://github.com/DevisArjun/vodka-launcher/releases).
