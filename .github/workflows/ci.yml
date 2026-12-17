@@ -1,0 +1,35 @@
+name: macOS CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-and-package:
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Run Swift unit tests
+        run: |
+          SDKROOT="$(xcrun --sdk macosx --show-sdk-path)" swift test --disable-sandbox
+
+      - name: Build .app and .dmg
+        run: |
+          ./build-dmg.sh "${GITHUB_REF_NAME#v}"
+
+      - name: Verify app signature
+        run: |
+          codesign --verify --deep --strict "build/VODKA Launcher.app"
+
+      - name: Upload DMG artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: VODKA-Launcher-dmg
+          path: |
+            build/*.dmg
+            build/*.dmg.sha256
