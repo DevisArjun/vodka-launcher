@@ -399,6 +399,44 @@ public final class LauncherViewModel: ObservableObject {
         statusBanner = "Applied recommended preset for your detected runtime."
     }
 
+    public func applySmooth60Preset() {
+        config.console = .seriesS
+        config.output = .p1080
+        config.renderMode = .quality
+        config.upscaler = .metalfx
+        config.frameGenerator = .metalfx
+        config.frameGen = .x2
+        config.fps = .f30
+        config.fsr4 = .off
+        config.inlineFrameGen = true
+        config.vsyncEnabled = true
+        config.perfOverlay = true
+        config.startMode = .quickStart
+        if let ver = gptkInspection.version, ver < D3DMetalVersion(major: 4, minor: 0, beta: 4) {
+            config.metalMode = .metal3
+        }
+        refreshAll()
+        statusBanner = "Applied Smooth 60 preset (Series S · 30→60 MetalFX FG)."
+    }
+
+    public func applyFSR4BalancedPreset() {
+        config.console = repoInspection.kind == .expanded ? .seriesX : .seriesS
+        config.output = .p1080
+        config.renderMode = .quality
+        config.upscaler = .metalfx
+        config.frameGenerator = .metalfx
+        config.frameGen = .x2
+        config.fps = .f30
+        config.inlineFrameGen = true
+        config.vsyncEnabled = true
+        config.perfOverlay = true
+        if repoInspection.supportsFSR4 && fsr4Inspection.hasBuildScript {
+            config.fsr4 = .fullRG
+        }
+        refreshAll()
+        statusBanner = "Applied FSR 4 Balanced preset (MetalFX bridge + Full RG)."
+    }
+
     public func browseRepo() {
         if let url = pickPath(title: "Select vodka-macos or vodka-macos-expanded repository", directories: true, files: false) {
             config.repoPath = url.path
