@@ -21,7 +21,27 @@ public enum CommandBuilder {
             env["LARP_MACOS_HOME"] = home
         }
 
+        // MetalSharp Wine is ARM64 and only the CrossArch entry point can drive
+        // it; the standard setup launcher expects an x64 Wine layout.
+        let isMetalSharp = wine.isMetalSharpCrossArch
+
         if action == .probeGPU || action == .probeLighting {
+            if isMetalSharp && action == .probeGPU {
+                var args = ["./start-macos.sh", "--compare-runtime", "crossarch"]
+                if !wineInput.isEmpty {
+                    args += ["--wine", wineInput]
+                }
+                args.append("--probe")
+                applyCustomEnv(config.customEnv, into: &env)
+                let display = formatDisplayCommand(workingDirectory: repoPath, executable: "/bin/sh", arguments: args, env: env)
+                return LaunchCommandSpec(
+                    workingDirectory: repoPath,
+                    executable: "/bin/sh",
+                    arguments: args,
+                    environment: env,
+                    displayCommand: display
+                )
+            }
             if let resolvedWine = wine.resolvedWineExecutable {
                 env["WINE"] = resolvedWine
             }
@@ -47,13 +67,52 @@ public enum CommandBuilder {
             )
         }
 
+        if isMetalSharp && (action == .launch || action == .prewarm || action == .check) {
+            var args = ["./start-macos.sh", "--compare-runtime", "crossarch"]
+            if !wineInput.isEmpty {
+                args += ["--wine", wineInput]
+            }
+            if action == .check {
+                args.append("--check")
+            } else {
+                args += ["--thread-qos", "--output", config.output.rawValue]
+                if config.vsyncEnabled {
+                    args.append("--vsync")
+                }
+                if repo.supportsFSR4 && config.fsr4 != .off {
+                    args += ["--fsr4", config.fsr4.rawValue]
+                    let fsr4Src = Inspector.expandPath(config.fsr4SrcPath)
+                    if !fsr4Src.isEmpty {
+                        args += ["--fsr4-src", fsr4Src]
+                    }
+                }
+                // The play preset prewarms before running: on-demand pipeline
+                // compilation can crash D3DMetal's Metal 4 completion queue.
+                args.append("--prewarm")
+                args.append("--play")
+            }
+            applyCustomEnv(config.customEnv, into: &env)
+            let display = formatDisplayCommand(workingDirectory: repoPath, executable: "/bin/sh", arguments: args, env: env)
+            return LaunchCommandSpec(
+                workingDirectory: repoPath,
+                executable: "/bin/sh",
+                arguments: args,
+                environment: env,
+                displayCommand: display
+            )
+        }
+
         var args = ["./start-macos.sh"]
 
-        if !wineInput.isEmpty {
-            args += ["--wine", wineInput]
-        }
-        if !gptkInput.isEmpty {
-            args += ["--gptk", gptkInput]
+        // Setup still builds through the saved x64 Wine configuration; only the
+        // CrossArch-aware actions above take the MetalSharp app directly.
+        if !isMetalSharp {
+            if !wineInput.isEmpty {
+                args += ["--wine", wineInput]
+            }
+            if !gptkInput.isEmpty {
+                args += ["--gptk", gptkInput]
+            }
         }
 
         switch action {

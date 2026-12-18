@@ -701,7 +701,9 @@ struct ContentView: View {
 
     private var runtimeSummarySubtitle: String {
         let wineMode = vm.wineInspection.isValid
-            ? (vm.wineInspection.hasArm64CrossArchLoader ? "CrossOver CrossArch (ARM64)" : "CrossOver \(vm.wineInspection.appVersion ?? "") (Rosetta 2)")
+            ? (vm.wineInspection.isMetalSharpCrossArch
+                ? "MetalSharp CrossArch (ARM64)"
+                : (vm.wineInspection.hasArm64CrossArchLoader ? "CrossOver CrossArch (ARM64)" : "CrossOver \(vm.wineInspection.appVersion ?? "") (Rosetta 2)"))
             : "Wine not configured"
         let d3d = vm.gptkInspection.version.map { "D3DMetal \($0.displayString)" } ?? "No GPTK"
         return "\(wineMode)  ·  \(d3d)"
@@ -1114,7 +1116,9 @@ struct ContentView: View {
                         }
                         let wineDetail: String = {
                             guard vm.wineInspection.isValid else { return vm.wineInspection.message }
-                            let mode = vm.wineInspection.hasArm64CrossArchLoader ? "ARM64 CrossArch" : "x86_64 Rosetta"
+                            let mode = vm.wineInspection.isMetalSharpCrossArch
+                                ? "ARM64 CrossArch (MetalSharp)"
+                                : (vm.wineInspection.hasArm64CrossArchLoader ? "ARM64 CrossArch" : "x86_64 Rosetta")
                             let d3d = vm.wineInspection.bundledGPTK?.version?.displayString ?? "no bundled GPTK4"
                             return "\(vm.wineInspection.message) · \(mode) · bundled D3DMetal \(d3d)"
                         }()
