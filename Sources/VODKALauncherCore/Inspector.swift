@@ -342,7 +342,7 @@ public enum Inspector {
                 hasArm64AppleGPTKSupport: false,
                 bundledGPTK: nil,
                 isValid: false,
-                message: "Select CrossOver.app, CrossOver Preview.app, or a bin/wine executable."
+                message: "Select CrossOver.app, CrossOver Preview.app, MetalSharp-Wine.app, or a bin/wine executable."
             )
         }
 
@@ -351,6 +351,8 @@ public enum Inspector {
             candidates.append("\(path)/Contents/SharedSupport/\(name)/bin/wine")
         }
         candidates.append("\(path)/bin/wine")
+        // MetalSharp Wine is a plain app bundle whose loader is Contents/MacOS/wine.
+        candidates.append("\(path)/Contents/MacOS/wine")
         candidates.append(path)
 
         guard let wineExe = candidates.first(where: { fm.isExecutableFile(atPath: $0) }) else {
@@ -375,6 +377,10 @@ public enum Inspector {
         let cxRoot = cxRootURL.path
         let isBundle = cxRootURL.deletingLastPathComponent().lastPathComponent == "SharedSupport"
             && crossOverNames.contains(cxRootURL.lastPathComponent)
+        let appRootURL = cxRootURL.deletingLastPathComponent()
+        let isMetalSharp = cxRootURL.lastPathComponent == "Contents"
+            && appRootURL.pathExtension == "app"
+            && fm.isExecutableFile(atPath: "\(cxRoot)/MacOS/wine")
 
         var appVersion: String?
         var bundleBuild: String?
@@ -384,6 +390,11 @@ public enum Inspector {
                 .deletingLastPathComponent()
                 .appendingPathComponent("Info.plist").path
             if let plist = NSDictionary(contentsOfFile: appPlistPath) {
+                appVersion = plist["CFBundleShortVersionString"] as? String
+                bundleBuild = plist["CFBundleVersion"] as? String
+            }
+        } else if isMetalSharp {
+            if let plist = NSDictionary(contentsOfFile: "\(cxRoot)/Info.plist") {
                 appVersion = plist["CFBundleShortVersionString"] as? String
                 bundleBuild = plist["CFBundleVersion"] as? String
             }
@@ -410,9 +421,20 @@ public enum Inspector {
                 }
             }
         }
+        if isMetalSharp, bundledGPTK == nil {
+            let candidate = "\(cxRoot)/share/metalsharp/runtime/d3dmetal-gptk4-beta4"
+            if fm.fileExists(atPath: candidate) {
+                bundledGPTK = inspectGPTK(at: candidate)
+            }
+        }
 
         let versionLabel = [appVersion, bundleBuild].compactMap { $0 }.joined(separator: " / ")
-        let summary = versionLabel.isEmpty ? cxRoot : "Version \(versionLabel)"
+        let summary: String
+        if isMetalSharp {
+            summary = "MetalSharp Wine\(versionLabel.isEmpty ? "" : " \(versionLabel)") · ARM64 CrossArch"
+        } else {
+            summary = versionLabel.isEmpty ? cxRoot : "Version \(versionLabel)"
+        }
         return WineInspection(
             inputPath: path,
             resolvedWineExecutable: wineExe,
@@ -425,7 +447,8 @@ public enum Inspector {
             hasArm64AppleGPTKSupport: hasArm64AppleGPTKSupport,
             bundledGPTK: bundledGPTK,
             isValid: true,
-            message: summary
+            message: summary,
+            isMetalSharpCrossArch: isMetalSharp
         )
     }
 
@@ -783,6 +806,26 @@ public enum Inspector {
         let url = URL(fileURLWithPath: "\(cacheHome)/launcher.json")
         guard let data = try? Data(contentsOf: url) else { return nil }
         return try? JSONDecoder().decode(LauncherJSON.self, from: data)
+    }
+
+    /// The CrossArch play preset reads the game from launcher.json instead of
+    /// argv. Keep the launcher's selected game in sync without touching the
+    /// saved wine and gptk paths. Returns whether the file changed.
+    @discardableResult
+    public static func syncLauncherGamePath(_ gamePath: String, cacheHome: String = defaultCacheHome) -> Bool {
+        let url = URL(fileURLWithPath: "\(cacheHome)/launcher.json")
+        let expanded = expandPath(gamePath)
+        guard !expanded.isEmpty,
+              let data = try? Data(contentsOf: url),
+              var object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+        else { return false }
+        if object["game"] as? String == expanded { return false }
+        object["game"] = expanded
+        guard let updated = try? JSONSerialization.data(
+            withJSONObject: object,
+            options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+        ) else { return false }
+        return (try? updated.write(to: url, options: .atomic)) != nil
     }
 
     public static func readGitHead(at repoPath: String) -> (branch: String?, commit: String?) {

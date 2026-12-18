@@ -541,6 +541,8 @@ public struct WineInspection: Equatable, Sendable {
     public var bundledGPTK: GPTKInspection?
     public var isValid: Bool
     public var message: String
+    /// Selected Wine is MetalSharp-Wine.app, which the CrossArch play preset drives.
+    public var isMetalSharpCrossArch: Bool = false
 }
 
 public struct FSR4Inspection: Equatable, Sendable {

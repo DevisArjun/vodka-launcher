@@ -201,6 +201,11 @@ public final class LauncherViewModel: ObservableObject {
             return
         }
 
+        if wineInspection.isMetalSharpCrossArch, action == .launch || action == .prewarm {
+            // The CrossArch preset takes the game from launcher.json rather than argv.
+            Inspector.syncLauncherGamePath(config.gamePath, cacheHome: systemChecks.cacheHome)
+        }
+
         let spec = CommandBuilder.build(
             action: action,
             config: config,

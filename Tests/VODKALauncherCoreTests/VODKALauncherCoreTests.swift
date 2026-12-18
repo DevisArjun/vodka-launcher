@@ -286,4 +286,98 @@ final class VODKALauncherCoreTests: XCTestCase {
         try pe.write(to: sys32.appendingPathComponent("kernel32.dll"))
         XCTAssertEqual(Inspector.detectPrefixArch(at: tmp.path), "arm64")
     }
+
+    func testMetalSharpWineUsesCrossArchPlayPreset() {
+        let wine = WineInspection(
+            inputPath: "/Users/test/vodka-macos/target/macos/MetalSharp-Wine.app",
+            resolvedWineExecutable: "/Users/test/vodka-macos/target/macos/MetalSharp-Wine.app/Contents/MacOS/wine",
+            crossOverRoot: "/Users/test/vodka-macos/target/macos/MetalSharp-Wine.app/Contents",
+            appVersion: "15.0",
+            bundleBuild: nil,
+            isBundle: false,
+            hasX64Wineloader: false,
+            hasArm64CrossArchLoader: false,
+            hasArm64AppleGPTKSupport: false,
+            bundledGPTK: nil,
+            isValid: true,
+            message: "MetalSharp Wine 15.0 · ARM64 CrossArch",
+            isMetalSharpCrossArch: true
+        )
+        let repo = RepoInspection(
+            path: "/Users/test/vodka-macos",
+            exists: true,
+            hasStartScript: true,
+            kind: .standard,
+            releaseBinaryPath: nil,
+            macdevBinaryPath: "/Users/test/vodka-macos/target/x86_64-pc-windows-gnullvm/macdev/vodka.exe",
+            supportsFSR4: true,
+            supportsFrameGen: true,
+            supportsNoQuickStart: true,
+            branch: "main",
+            commit: "fe84410"
+        )
+        let gptk = GPTKInspection(
+            inputPath: "/Users/test/.cache/vodka-macos/gptk/redist/lib",
+            resolvedLibPath: "/Users/test/.cache/vodka-macos/gptk/redist/lib",
+            version: D3DMetalVersion(major: 4, minor: 0, beta: 4),
+            hasX64Wine: true,
+            hasArm64Wine: false,
+            hasDXCompiler: true,
+            hasD3DShared: true,
+            isValid: true,
+            message: "ok"
+        )
+        let cfg = LauncherConfig(
+            repoPath: repo.path,
+            gamePath: "/Users/test/Game/game_scarlett_master.exe",
+            winePath: wine.inputPath,
+            gptkPath: gptk.resolvedLibPath!,
+            output: .p1080,
+            vsyncEnabled: true,
+            fsr4: .off
+        )
+
+        let spec = CommandBuilder.build(action: .launch, config: cfg, repo: repo, wine: wine, gptk: gptk)
+        XCTAssertEqual(Array(spec.arguments.prefix(3)), ["./start-macos.sh", "--compare-runtime", "crossarch"])
+        XCTAssertTrue(spec.arguments.contains("--play"))
+        XCTAssertTrue(spec.arguments.contains("--prewarm"))
+        XCTAssertTrue(spec.arguments.contains("--wine"))
+        XCTAssertTrue(spec.arguments.contains("--vsync"))
+        XCTAssertFalse(spec.arguments.contains("--gptk"))
+        XCTAssertFalse(spec.arguments.contains("--console"))
+        XCTAssertFalse(spec.arguments.contains(cfg.gamePath))
+
+        let check = CommandBuilder.build(action: .check, config: cfg, repo: repo, wine: wine, gptk: gptk)
+        XCTAssertTrue(check.arguments.contains("--check"))
+        XCTAssertFalse(check.arguments.contains("--play"))
+
+        // Setup still builds through the saved x64 Wine configuration.
+        let setup = CommandBuilder.build(action: .setup, config: cfg, repo: repo, wine: wine, gptk: gptk)
+        XCTAssertFalse(setup.arguments.contains("--wine"))
+        XCTAssertFalse(setup.arguments.contains("--gptk"))
+        XCTAssertTrue(setup.arguments.contains("--setup"))
+    }
+
+    func testSyncLauncherGamePathPreservesWineAndGPTK() throws {
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("vodka-sync-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: tmp) }
+        let config = tmp.appendingPathComponent("launcher.json")
+        try Data(#"{"game":"/old/game.exe","wine":"/Applications/CrossOver.app","gptk":"/tmp/gptk"}"#.utf8)
+            .write(to: config)
+
+        XCTAssertTrue(Inspector.syncLauncherGamePath("/new/game.exe", cacheHome: tmp.path))
+        let saved = Inspector.readLauncherJSON(cacheHome: tmp.path)
+        XCTAssertEqual(saved?.game, "/new/game.exe")
+        XCTAssertEqual(saved?.wine, "/Applications/CrossOver.app")
+        XCTAssertEqual(saved?.gptk, "/tmp/gptk")
+
+        // Already in sync, so no rewrite.
+        XCTAssertFalse(Inspector.syncLauncherGamePath("/new/game.exe", cacheHome: tmp.path))
+        // A missing launcher.json (no setup yet) is a no-op.
+        XCTAssertFalse(Inspector.syncLauncherGamePath(
+            "/new/game.exe",
+            cacheHome: tmp.appendingPathComponent("missing").path
+        ))
+    }
 }
